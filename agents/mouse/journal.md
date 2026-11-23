@@ -74,3 +74,52 @@ Scaffolded 2026-11-11 (phase 0). No runs yet.
   record), `inbox.md` (proposal to `awaiting Eric` with the branch, and the
   2026-11-11 question resolved). No `PROGRESS.md`, `README.md` or `docs/`
   change: the code is unmerged, so nothing on `main` describes it yet.
+
+## 2026-11-12 live
+- did: T2 after Eric approved the merge. Confirmed `main` at `d500ce6`, the
+  `--no-ff` merge of `4a792e6` (parents `1bc8099` and `4a792e6`), with `main ==
+  origin/main`. `grep -n "no window" Scripts/check.sh
+  CitllaE510/Services/Snapshot.swift` shows `check.sh:93`, `check.sh:114` and
+  `Snapshot.swift:76` all saying `no window to snapshot`. Corrected
+  `knowledge/gate-and-docs.md`: the skip paragraph no longer says
+  "latent-broken on `main`" but "works on `main` since `d500ce6`", keeping the
+  caveat that the nil-`contentView` path is still unexercised because no render
+  has run since the merge, and keeping the log-text-versus-exit-status note
+  pointing at the still-open question. Relabelled the gate-record entry as
+  pre-merge and added the caller's post-merge run (exit 0, 137 tests, Release
+  signed, snapshots skipped) marked as the caller's report, since this agent did
+  not run the gate on `main`. Inbox: the skip proposal is `Status: merged —
+  d500ce6`, the 2026-11-11 question now reads merged rather than awaiting, and
+  the exit-3-versus-log-text question stays open as the next candidate.
+- found: the earlier journal entry's "`main` is unchanged until it merges" and
+  the knowledge line it mirrored were true only until `d500ce6`; the correction
+  is an in-place edit of the claim, not a rewrite of the history, which stays in
+  this journal. The merge changes nothing about how the skip is detected — that
+  is still a string match at `check.sh:114`, which is exactly why the exit-code
+  question remains worth asking.
+- wrote: `knowledge/gate-and-docs.md`, `inbox.md`. No `PROGRESS.md`,
+  `README.md` or `docs/` change: a merge of an existing fix with no doc
+  surface.
+
+## 2026-11-23 live
+- did: caller-side T2 cleanup on `main`. Landed the three 2026-11-12 post-merge
+  writes (journal, inbox, `gate-and-docs.md`) that were complete but had never
+  been committed. Re-ran `Scripts/check.sh --no-snapshots`: exit 1 before tests,
+  because `-destination 'platform=macOS'` (`build.sh:96`) matched both `eMac` and
+  `My Mac`; the equivalent test step with `-destination 'platform=macOS,name=My
+  Mac'` exited 0 with **168 tests passed**. Remapped every `PROGRESS.md:line`
+  citation in `knowledge/` (+8 after the 2026-11-13 battery insert), replaced
+  the 137-test baseline with 158/168, added the battery subsystem, and widened
+  the standing docs-refresh proposal for the battery row. `node agents/lint.mjs`
+  clean; `bash agentkit/sync.sh check --all` no drift.
+- found: the uncommitted 2026-11-12 diff exactly matched its journal entry, so it
+  was a missed commit, not a half-edited file. The fast gate is blocked on this
+  machine by an environment ambiguity (two macOS destinations), not by code —
+  recorded with the workaround. Battery code (`MouseBattery`,
+  `BluetoothBattery`, `MouseBatteryMonitor`, `VendorReportAssembler`) had landed
+  on 2026-11-13 with no knowledge entry, and the old test-count command counted
+  only one test file. Untracked `1.txt`/`2.txt` are probe scratch, caller's call.
+- wrote: `agents/mouse/{journal,inbox}.md` and all seven `knowledge/` files (six
+  for the citation remap; `README`, `architecture`, `gate-and-docs` and
+  `known-issues` for content). No `PROGRESS.md`, `README.md` or `docs/` change:
+  this run records what other commits shipped; the renders remain Eric's call.

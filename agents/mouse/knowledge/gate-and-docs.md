@@ -42,14 +42,15 @@ This is the part with real value, and it must not be weakened:
   `check.sh:104-110`.
 - Section list today: overview, buttons, actions, profiles, scrolling, advanced,
   permissions, about — `MainSection.swift:49-51`.
-- The "no window to snapshot" skip is **latent-broken on `main`**: `check.sh:114`
-  greps for `no window to snapshot`, while `Snapshot.swift:75` prints
-  `no window content to snapshot`, so the skip can never fire and the case would
-  be reported as a failure (`check.sh:118-119`). It is near-unreachable — exit 3
-  only happens when `window.contentView` is nil (`Snapshot.swift:74-77`) — but do
-  not describe the skip as working. A fix is on branch `agents/mouse-2026-11-12`
-  (`4a792e6`: `Snapshot.swift:76` prints `no window to snapshot`, `--no-snapshots`
-  exit 0, 137 tests), awaiting Eric; `main` is unchanged until it merges.
+- The "no window to snapshot" skip works on `main` since `d500ce6` — the
+  `--no-ff` merge of `4a792e6`. `Snapshot.swift:76` prints `no window to
+  snapshot`, the exact string `check.sh:114` greps, so exit 3 is a skip again and
+  anything else still falls through to `fail` (`check.sh:118-119`). The path
+  stays near-unreachable — exit 3 only happens when `window.contentView` is nil
+  (`Snapshot.swift:74-77`) — and is still **unexercised**: no render has run since
+  the merge, so no claim that the skip has been observed firing. Detection is
+  still by log text rather than exit status; that is the open question in
+  `inbox.md`, not something the merge changed.
 
 Weakening this assertion to make a run pass is a T4-class act: it removes the only
 check that the sidebar and the snapshot set agree.
@@ -124,17 +125,22 @@ Does not prove:
 - The Dock icon or ⌘-Tab entry: snapshots render the sidebar offscreen and this
   machine grants no screen recording.
 
-— `PROGRESS.md:112-122`.
+— `PROGRESS.md:120-130`.
 
 Warnings never fail the build; they are printed and skipped (`build.sh:123`).
 
 ## Recorded gate result
 
-2026-11-12, T3 branch `agents/mouse-2026-11-12` in worktree
-`~/OpenCode/.agents/mouse-2026-11-12`: `Scripts/check.sh --no-snapshots` exited
+2026-11-12, T3 branch `agents/mouse-2026-11-12`, pre-merge: in worktree
+`~/OpenCode/.agents/mouse-2026-11-12`, `Scripts/check.sh --no-snapshots` exited
 0 — **137 tests passed**, Release build, `Citlla E510 Local Signing`, bundle
 verified, snapshots skipped, `xcodegen` reported the project up to date, and the
-tree held only the one modified file.
+tree held only the one modified file. The branch merged as `d500ce6`; the
+worktree and branch are gone.
+
+2026-11-12, `main` after that merge: the caller re-ran
+`Scripts/check.sh --no-snapshots` → exit 0, 137 tests, Release signed,
+snapshots skipped (caller's report; this agent did not run the gate on `main`).
 
 2026-11-12, T2 acceptance run: `Scripts/check.sh --no-snapshots` exited 0 —
 **137 tests passed**, Release build, `signed with "Citlla E510 Local Signing"`,
@@ -145,10 +151,25 @@ stayed clean.
 2026-11-09, T6 QA + docs: **137 tests, 13 snapshots**, Release build,
 certificate signing, bundle checks. `--docs` exited 0 and refreshed
 `docs/snapshots/`. `build.sh --no-install --no-launch` green —
-`PROGRESS.md:99-102,358-359`.
+`PROGRESS.md:107-110,366-367`.
 
-Test count is `grep -c 'func test' CitllaE510Tests/CitllaE510Tests.swift` → 137
-(2026-11-11), which matches.
+2026-11-13: fast gate green at 158 tests, then 168 after the Bluetooth
+correction — `PROGRESS.md:383-406`. Those runs are from `PROGRESS.md`, not from
+this agent's journal.
+
+2026-11-23, caller's run: `Scripts/check.sh --no-snapshots` exited 1 before
+tests — xcodebuild could not resolve `-destination 'platform=macOS'`
+(`build.sh:96`) because both `eMac` and `My Mac` matched. The equivalent
+test step with `-destination 'platform=macOS,name=My Mac'` exited 0, **168
+tests passed** (`Test Suite 'All tests' passed`), with the tree unchanged
+apart from the pre-existing agent writes. Release build and signing were not
+re-run by that manual step, so this is not a full green gate; see the
+destination trap in `known-issues.md`.
+
+Test count today: `grep -r 'func test' CitllaE510Tests | wc -l` → 168, matching
+the 168 `Test Case ... passed` lines in the 2026-11-23 test log. The older
+`grep -c 'func test' CitllaE510Tests/CitllaE510Tests.swift` counted only one
+file and is no longer the right command.
 
 ## Docs pipeline
 
@@ -162,9 +183,9 @@ Test count is `grep -c 'func test' CitllaE510Tests/CitllaE510Tests.swift` → 13
   Sequence**), so they are stale — see `known-issues.md`; refreshing them is
   proposed in `inbox.md` and is Eric's call, not an agent run.
 - The README Screenshots section shows the real main window with captions checked
-  against OCR of the renders — `PROGRESS.md:90-93`.
+  against OCR of the renders — `PROGRESS.md:98-101`.
 - The old `docs/screenshots/` directory was deleted; nothing references it —
-  `PROGRESS.md:93`.
+  `PROGRESS.md:101`.
 - Regenerate with `Scripts/check.sh --docs`; the renders land in
   `build/snapshots`, then get copied — `check.sh:62,135-142`.
 
@@ -172,4 +193,4 @@ Test count is `grep -c 'func test' CitllaE510Tests/CitllaE510Tests.swift` → 13
 
 `screencapture` is not available, but the PNGs are ordinary files: read them
 directly. Composite onto white first — panes without an opaque list background
-come out transparent (`PROGRESS.md:292-294`).
+come out transparent (`PROGRESS.md:300-302`).

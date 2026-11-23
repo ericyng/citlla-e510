@@ -31,24 +31,24 @@ identifier "com.ericng.citllae510" and certificate root = H"…"
 
 so TCC treats the app as the same app across rebuilds, reinstalls and path
 changes, and only binaries signed with that key match — `README.md:286-293`,
-`PROGRESS.md:132-139`.
+`PROGRESS.md:140-147`.
 
 Ad hoc survives rebuilds too but is the weak form: **any** bundle claiming the
 identifier matches — `README.md:298-302`. This was verified, not assumed: a copy
 re-signed ad hoc with the same identifier reported `accessibilityTrusted: false`
 under the certificate requirement, while an identical copy at a temp path stayed
-`true` (`PROGRESS.md:143-148`).
+`true` (`PROGRESS.md:151-156`).
 
 ## The certificate script
 
 `Scripts/create-signing-identity.sh` creates a **10-year** self-signed
 code-signing certificate in its own keychain; no-op if it exists —
-`README.md:280-286`, `PROGRESS.md:128-131`. The certificate is deliberately
+`README.md:280-286`, `PROGRESS.md:136-139`. The certificate is deliberately
 untrusted for Gatekeeper: the app is built locally and never quarantined, so
 `spctl` rejecting it is expected (`README.md:294-296`).
 
 Signing step only unlocks the keychain; it never touches TCC
-(`PROGRESS.md:156-158`).
+(`PROGRESS.md:164-166`).
 
 ## What the build does
 

@@ -16,7 +16,7 @@ rather than dropping the source.
   order: overview, buttons, actions, profiles, scrolling, advanced, permissions,
   about — `CitllaE510/Views/MainSection.swift:10-17`, `:49-51` (`available`).
 - The tester and diagnostics are panes of **Advanced**, not separate windows
-  (`PROGRESS.md:174-175`).
+  (`PROGRESS.md:182-183`).
 
 ## The event tap
 
@@ -29,7 +29,7 @@ rather than dropping the source.
   `keyUp`, and the system-defined type (`CGEventType` raw 14) —
   `EventTapService.swift:47-56`, raw value at `KeyCodeMap.swift:10-12`.
 - Head insert is deliberate: the tester tap must see buttons the remapper
-  swallows a moment later (`PROGRESS.md:295-297`).
+  swallows a moment later (`PROGRESS.md:303-305`).
 - If the system disables the tap (timeout or user input) it re-enables itself —
   `EventTapService.swift:128-135`.
 - `startIfNeeded()` is safe to call repeatedly and refuses to start without
@@ -65,9 +65,9 @@ apart from the keyboard needs the mouse's own HID reports:
 - Attribution window is **120 ms** — `MouseKeyTagger.swift:44`.
 - It must be a background loop: reports have to be recorded before the
   main-thread tap callback runs for the matching key event
-  (`PROGRESS.md:298-300`).
+  (`PROGRESS.md:306-308`).
 - The tagger only starts once Input Monitoring is granted, so it no longer logs a
-  TCC denial every second (`PROGRESS.md:150-152`).
+  TCC denial every second (`PROGRESS.md:158-160`).
 
 ## Receivers
 
@@ -81,7 +81,7 @@ Two E510 receiver revisions exist, with different IDs but the same interfaces �
 
 `MouseReceiver.known` at `MouseReceiver.swift:32-35`; exact-pair
 `IOHIDManager` matching dictionaries at `:37-41`. Diagnostics adds vendor-only
-fallbacks; the tagger stays on exact IDs (`PROGRESS.md:333-336`).
+fallbacks; the tagger stays on exact IDs (`PROGRESS.md:341-344`).
 
 ## Frontmost app
 
@@ -99,6 +99,21 @@ A `nil` value simply means no profile applies (`EventTapService.swift:15-18`).
   `ScrollController.swift:28`. A bound tilt swallows the gesture
   (`EventTapService.swift:208-211`).
 
+## Battery
+
+- A third-party mouse's level is present only in the **Bluetooth** stack, not in
+  its HID descriptor: `BluetoothBattery` parses `system_profiler -json
+  SPBluetoothDataType` (`device_batteryLevelMain`) — `BluetoothBattery.swift:3-13,29-48,76-80`.
+- `MouseBattery` uses the IORegistry for the device's **transport** and merges
+  the Bluetooth reading by vendor/product id; a 2.4 GHz receiver with no level
+  reports *Not reported* rather than a guess — `MouseBattery.swift:269-306`,
+  `PROGRESS.md:57-64,383-406`.
+- `MouseBatteryMonitor` is an `ObservableObject` that refreshes once a minute
+  (`pollInterval: 60 s`, `start()`/`refresh()`) — `MouseBattery.swift:375-408`.
+- The Overview Device card and menu bar icon show the value; Diagnostics'
+  `VendorReportAssembler` reassembles `0xB5` reports for a later capture —
+  `PROGRESS.md:57-64`, `HIDMonitor.swift:52`.
+
 ## Chained actions
 
 - Sequences are normalised on load: max **8** steps, max **500 ms** per wait,
@@ -113,7 +128,7 @@ A `nil` value simply means no profile applies (`EventTapService.swift:15-18`).
 ## System actions
 
 Symbolic hotkeys never fire from synthetic events, whatever the source or tap —
-`PROGRESS.md:180-188`. `DockControl` therefore asks the Dock:
+`PROGRESS.md:188-196`. `DockControl` therefore asks the Dock:
 
 | action | route |
 | --- | --- |
@@ -122,14 +137,14 @@ Symbolic hotkeys never fire from synthetic events, whatever the source or tap �
 | Launchpad | `CoreDockSendNotification("com.apple.launchpad.toggle")` |
 | App Exposé | `AXShowExpose` on the frontmost app's Dock tile |
 
-— `PROGRESS.md:190-198`. All four are toggles (`PROGRESS.md:202-206`).
-Still unsolved: Spotlight and Lock Screen (`PROGRESS.md:208-210`).
+— `PROGRESS.md:198-206`. All four are toggles (`PROGRESS.md:210-214`).
+Still unsolved: Spotlight and Lock Screen (`PROGRESS.md:216-218`).
 
 ## Snapshot rendering
 
 `--snapshot` renders the app's own views with `cacheDisplay`, offscreen, needing
 no screen-recording permission — `Scripts/check.sh:10-11`,
-`PROGRESS.md:178,290-294`. It is the only layout check available on this machine.
+`PROGRESS.md:186,298-302`. It is the only layout check available on this machine.
 It **falls back to Overview for an unknown section**, which is why the gate
 asserts the reported `section=` (`check.sh:104-110`).
 
@@ -137,4 +152,4 @@ asserts the reported `section=` (`check.sh:104-110`).
 
 The watcher-equivalent risks here are real hardware: tilt sign, the 250 ms quiet
 window, `NSOpenPanel` app picking, profile switching in a live app, and the Dock
-icon. None can be proved offscreen — `PROGRESS.md:112-122`. See `gate-and-docs.md`.
+icon. None can be proved offscreen — `PROGRESS.md:120-130`. See `gate-and-docs.md`.

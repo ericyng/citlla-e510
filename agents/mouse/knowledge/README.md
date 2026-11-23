@@ -7,7 +7,7 @@ Filled in phase 1 (2026-11-11). Files:
 
 | file | holds |
 | --- | --- |
-| `architecture.md` | event tap at session/head insert, the `EventMarker` rule, button and key handling, `MouseKeyTagger`, receiver IDs, frontmost-app cache, in-place scroll rewriting, sequence caps, Dock routes, snapshot rendering |
+| `architecture.md` | event tap at session/head insert, the `EventMarker` rule, button and key handling, `MouseKeyTagger`, receiver IDs, frontmost-app cache, in-place scroll rewriting, battery (Bluetooth + IORegistry merge), sequence caps, Dock routes, snapshot rendering |
 | `profiles-and-actions.md` | resolution order and precedence, own-bundle exclusion, action kinds, chords, sequence limits, presets, tester, tilt |
 | `permissions.md` | Accessibility vs Input Monitoring, the shell-borrows-TCC trap, why grants survive rebuilds, what an agent must never do |
 | `gate-and-docs.md` | `check.sh` flags and order, the `MainSection.available` assertion, `build.sh` unsafe defaults, what green proves, the docs pipeline |
