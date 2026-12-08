@@ -43,12 +43,6 @@ permissions:
     resource: "git branch --show-current*"
     effect: allow
   - action: "shell"
-    resource: "git branch -a*"
-    effect: allow
-  - action: "shell"
-    resource: "git branch -v*"
-    effect: allow
-  - action: "shell"
     resource: "git remote -v*"
     effect: allow
   - action: "shell"
@@ -77,12 +71,6 @@ permissions:
     effect: allow
   - action: "shell"
     resource: "git -C * branch --show-current*"
-    effect: allow
-  - action: "shell"
-    resource: "git -C * branch -a*"
-    effect: allow
-  - action: "shell"
-    resource: "git -C * branch -v*"
     effect: allow
   - action: "shell"
     resource: "git -C * remote -v*"
@@ -115,12 +103,6 @@ permissions:
     resource: "git --no-pager branch --show-current*"
     effect: allow
   - action: "shell"
-    resource: "git --no-pager branch -a*"
-    effect: allow
-  - action: "shell"
-    resource: "git --no-pager branch -v*"
-    effect: allow
-  - action: "shell"
     resource: "git --no-pager remote -v*"
     effect: allow
   - action: "shell"
@@ -149,12 +131,6 @@ permissions:
     effect: allow
   - action: "shell"
     resource: "git -C * --no-pager branch --show-current*"
-    effect: allow
-  - action: "shell"
-    resource: "git -C * --no-pager branch -a*"
-    effect: allow
-  - action: "shell"
-    resource: "git -C * --no-pager branch -v*"
     effect: allow
   - action: "shell"
     resource: "git -C * --no-pager remote -v*"
