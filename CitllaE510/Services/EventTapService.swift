@@ -19,9 +19,13 @@ final class EventTapService: ObservableObject {
     private var tap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
     private var pressedButtons = Set<Int>()
-    /// Key codes whose mouse press was turned into an action, so the matching
-    /// key release can be swallowed too.
-    private var pressedShortcutKeys = Set<UInt16>()
+    /// Key codes whose mouse press was turned into an action, with the number
+    /// of presses still waiting for their release.
+    private var pressedShortcutKeys: [UInt16: Int] = [:]
+    /// Releases owed to real keyboard presses that we let through while a
+    /// mouse key was held. Their key-up must not be swallowed: the target app
+    /// saw the key-down and would keep the key stuck.
+    private var passedThroughKeys: [UInt16: Int] = [:]
     private var pressedConsumerKeys = Set<Int32>()
     private var hasPromptedForAccessibility = false
     private var scrollController = ScrollController()
@@ -114,6 +118,7 @@ final class EventTapService: ObservableObject {
         runLoopSource = nil
         pressedButtons.removeAll()
         pressedShortcutKeys.removeAll()
+        passedThroughKeys.removeAll()
         pressedConsumerKeys.removeAll()
         scrollController = ScrollController()
         isRunning = false
@@ -222,40 +227,50 @@ final class EventTapService: ObservableObject {
 
         // A held mouse key repeats without new HID reports, so swallow the
         // repeat as well once its first press has been turned into an action.
-        if pressedShortcutKeys.contains(keyCode) {
+        // Only repeats: a fresh press of the same key from the real keyboard
+        // must go through.
+        let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
+        if isRepeat, pressedShortcutKeys[keyCode] != nil {
             return nil
         }
 
         // Match before claiming a sample. The mouse sends its modifier and key
         // as separate events, and the modifier's key-down must not use up the
         // tag meant for the key that follows it.
-        guard let (binding, action) = config.config.action(
+        if let (binding, action) = config.config.action(
             forKeyboardKeyCode: keyCode,
             modifiers: modifiers,
             frontmostBundleID: frontmostBundleID
         ),
-              action.isBound else {
-            return Unmanaged.passUnretained(event)
+           action.isBound,
+           // Only keys the mouse itself just sent are candidates; the keyboard
+           // must keep working exactly as before.
+           tagger.claimKeyPress() != nil {
+            pressedShortcutKeys[keyCode, default: 0] += 1
+            trigger(shortcut: binding, action: action)
+            return nil
         }
 
-        // Only keys the mouse itself just sent are candidates; the keyboard must
-        // keep working exactly as before.
-        guard tagger.claimKeyPress() != nil else {
-            return Unmanaged.passUnretained(event)
+        if pressedShortcutKeys[keyCode] != nil {
+            passedThroughKeys[keyCode, default: 0] += 1
         }
-
-        pressedShortcutKeys.insert(keyCode)
-        trigger(shortcut: binding, action: action)
-        return nil
+        return Unmanaged.passUnretained(event)
     }
 
     private func handleKeyUp(_ event: CGEvent) -> Unmanaged<CGEvent>? {
         let keyCode = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
-        // Match on the key alone: the mouse may release its modifier before the
-        // key itself, and the release still has to be swallowed.
-        guard pressedShortcutKeys.remove(keyCode) != nil else {
+        // A release that belongs to a real keyboard press we let through is
+        // never swallowed, even while the mouse key is held.
+        if let owed = passedThroughKeys[keyCode], owed > 0 {
+            passedThroughKeys[keyCode] = owed == 1 ? nil : owed - 1
             return Unmanaged.passUnretained(event)
         }
+        // Match on the key alone: the mouse may release its modifier before the
+        // key itself, and the release still has to be swallowed.
+        guard let count = pressedShortcutKeys[keyCode] else {
+            return Unmanaged.passUnretained(event)
+        }
+        pressedShortcutKeys[keyCode] = count <= 1 ? nil : count - 1
         return nil
     }
 
